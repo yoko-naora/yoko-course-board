@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="zh"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>老师工作台</title>
+<style>
+:root{--bg:#10171c;--card:#18242b;--line:#2c3b44;--text:#e6eef2;--muted:#8aa0ab;--doneBg:#1f4d3e;--doneText:#7fe0b4;--doingBg:#4d4220;--doingText:#f2cf6b;--todoBg:#222d33;--todoText:#8aa0ab;--naBg:#151c20;--naText:#3a4850;--accentBg:#1d3f5c;--accentText:#8cc4f2;--fs:14px}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:"Microsoft YaHei","PingFang SC","Noto Sans CJK SC","WenQuanYi Zen Hei",sans-serif;font-size:var(--fs);padding:20px}
+.bar{display:flex;gap:20px;flex-wrap:wrap;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.grp{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.lab{color:var(--muted);margin-right:4px}
+.chip{padding:5px 12px;border:1px solid var(--line);border-radius:8px;color:var(--muted)}
+.chip.on{background:var(--accentBg);color:var(--accentText);border-color:var(--accentText)}
+.name{font-size:calc(var(--fs)*1.4)}
+.total{margin-left:auto;color:var(--doneText);font-size:calc(var(--fs)*1.3)}
+h1{font-size:calc(var(--fs)*1.4);font-weight:500;margin:0 0 4px}
+.wrap{overflow-x:auto;margin-top:10px}
+table{width:100%;min-width:900px;table-layout:fixed;border-collapse:separate;border-spacing:3px}
+th,td{text-align:center;border-radius:6px;padding:6px 1px;overflow:hidden}
+th{background:var(--card);color:var(--muted);font-weight:400;font-size:calc(var(--fs)*.9)}
+th.hd{cursor:pointer}th.hd.sel{color:var(--accentText);outline:1px solid var(--accentText)}
+th.off{opacity:.35}
+th.ch{color:var(--text);width:88px}
+th.ch small{display:block;color:var(--muted);font-weight:400}
+td .m{font-size:calc(var(--fs)*1.25);line-height:1.1}
+td .t{font-size:calc(var(--fs)*.85);line-height:1.2;min-height:1.2em;white-space:nowrap}
+td .d{font-size:calc(var(--fs)*.75);opacity:.8;min-height:1.1em}
+td.s-done{background:var(--doneBg);color:var(--doneText)}
+td.s-doing{background:var(--doingBg);color:var(--doingText)}
+td.s-todo{background:var(--todoBg);color:var(--todoText)}
+td.s-na{background:var(--naBg);color:var(--naText)}
+td.p{width:70px;background:var(--card);color:var(--muted)}
+td.p.full{color:var(--doneText)}
+#tip{margin-top:12px;padding:12px 14px;background:var(--card);border:1px solid var(--line);border-radius:8px;line-height:1.7;color:var(--muted)}
+#tip b{color:var(--text)}#tip code{background:#22313a;padding:2px 6px;border-radius:4px;color:var(--text)}
+h2{font-size:calc(var(--fs)*1.2);font-weight:500;margin:18px 0 6px}
+.dt{min-width:0;width:auto;table-layout:auto}
+.dt th,.dt td{background:var(--card);color:var(--text);padding:6px 10px}
+.err{padding:24px;background:#4d2020;color:#ffb4b4;border-radius:8px;font-size:calc(var(--fs)*1.3)}
+.note{color:var(--muted);font-size:calc(var(--fs)*.85);margin-top:8px}
+body.card .dt th,body.card .dt td{padding:5px 3px;font-size:calc(var(--fs)*.8);white-space:nowrap}
+/* 手机进度图版式：地址后加 ?card=1 */
+body.card{max-width:390px;margin:0 auto;padding:14px}
+body.card .bar{gap:6px;padding:8px 0}
+body.card .total{margin-left:0}
+.cb{background:var(--card);border-radius:10px;padding:10px;margin-top:10px}
+.cb .h{display:flex;justify-content:space-between;margin-bottom:6px;font-size:calc(var(--fs)*1.1)}
+.cb .bg{height:8px;background:var(--todoBg);border-radius:4px;overflow:hidden;margin-bottom:8px}
+.cb .bg i{display:block;height:100%;background:var(--doneText)}
+.cb .cs{display:flex;flex-wrap:wrap;gap:4px}
+.cb .c{padding:3px 7px;border-radius:6px;font-size:calc(var(--fs)*.9)}
+</style></head><body>
+<div id="app"></div>
+<script src="board-config.js"></script>
+<script src="progress.js"></script>
+<script>
+(function(){
+var app=document.getElementById('app');
+function fail(){app.innerHTML='<div class="err">'+((window.BOARD_CONFIG&&BOARD_CONFIG.theme&&BOARD_CONFIG.theme.words&&BOARD_CONFIG.theme.words.error)||'进度文件有错')+'</div>';}
+function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
+try{
+var CFG=window.BOARD_CONFIG,P=window.PROGRESS;
+if(!CFG||!CFG.steps||!CFG.theme||!P||typeof P!=='object'||!Array.isArray(P.chapters))throw 0;
+var T=CFG.theme,W=T.words||{},C=T.colors||{},MK=T.statusMarks||{};
+var root=document.documentElement.style;
+Object.keys(C).forEach(function(k){root.setProperty('--'+k,C[k]);});
+if(T.baseFontPx)root.setProperty('--fs',T.baseFontPx+'px');
+document.title=(P.course||'')+' '+(T.title||'');
+var card=/[?&]card=1/.test(location.search);
+if(card)document.body.className='card';
+var ok={todo:1,doing:1,done:1,na:1};
+function applies(st){var w=st.when||{};
+ if(w.visual&&w.visual.indexOf(P.visual)<0)return false;
+ if(w.voice&&w.voice.indexOf(P.voice)<0)return false;return true;}
+var steps=CFG.steps.map(function(s){return {s:s,on:applies(s)};});
+function nm(id){return (T.stepNames&&T.stepNames[id])||id;}
+function cellOf(ch,id){var c=ch.cells&&ch.cells[id];var s=(c&&ok[c.s])?c.s:'todo';return {s:s,t:(c&&c.t)||'',d:(c&&c.d)||''};}
+function dd(d){var m=/(\d\d)-(\d\d)$/.exec(d||'');return m?m[1]+'-'+m[2]:'';}
+function cut4(t){return Array.from(String(t||'')).slice(0,4).join('');}
+function calc(ch){var n=0,d=0;steps.forEach(function(x){if(!x.on)return;var c=cellOf(ch,x.s.id);if(c.s==='na')return;n++;if(c.s==='done')d++;});return {n:n,d:d};}
+var tot=0,totd=0;
+var rows=P.chapters.map(function(ch,i){var r=calc(ch);tot+=r.n;totd+=r.d;return {ch:ch,i:i,r:r};});
+var pct=tot?Math.round(totd/tot*100):0;
+var L=(T.choices||{});
+function chips(key,cur){var o=L[key]||{};return Object.keys(o).map(function(k){return '<span class="chip'+(k===cur?' on':'')+'">'+esc(o[k])+'</span>';}).join('');}
+var h='<div class="bar"><div class="grp"><span class="lab">讲师画面</span>'+chips('visual',P.visual)+'</div><div class="grp"><span class="lab">配音</span>'+chips('voice',P.voice)+'</div></div>';
+h+='<div class="bar"><span class="lab">课程</span><span class="name">'+esc(P.course||'')+'</span><span class="lab">'+P.chapters.length+' 章</span><span class="total">总进度 '+pct+'%（'+totd+'/'+tot+'）</span></div>';
+function chapName(i,ch){return (W.chapter||'第{n}章').replace('{n}',ch.n||i+1);}
+function pcell(r){return r.d===r.n&&r.n>0?(W.allDone||'已完成'):(r.n?Math.round(r.d/r.n*100)+'%':'—');}
+if(card){
+ rows.forEach(function(o){var w=o.r.n?Math.round(o.r.d/o.r.n*100):0;
+  h+='<div class="cb"><div class="h"><b>'+esc(chapName(o.i,o.ch))+'</b><span>'+o.r.d+'/'+o.r.n+' · '+esc(pcell(o.r))+'</span></div><div class="bg"><i style="width:'+w+'%"></i></div><div class="cs">';
+  steps.forEach(function(x){if(!x.on)return;var c=cellOf(o.ch,x.s.id);if(c.s==='na')return;
+   h+='<span class="c s-'+c.s+'" style="background:var(--'+c.s+'Bg);color:var(--'+c.s+'Text)">'+(MK[c.s]||'')+nm(x.s.id)+'</span>';});
+  h+='</div></div>';});
+}else{
+ h+='<div class="wrap"><table><tr><th class="ch">章</th>';
+ steps.forEach(function(x){h+='<th class="hd'+(x.on?'':' off')+'" data-id="'+esc(x.s.id)+'">'+esc(nm(x.s.id))+'</th>';});
+ h+='<th class="p">进度</th></tr>';
+ rows.forEach(function(o){
+  h+='<tr><th class="ch">'+esc(chapName(o.i,o.ch))+'<small>'+o.r.d+'/'+o.r.n+'</small></th>';
+  steps.forEach(function(x){
+   if(!x.on){h+='<td class="s-na"><div class="m">'+(MK.na||'—')+'</div><div class="t"></div><div class="d"></div></td>';return;}
+   var c=cellOf(o.ch,x.s.id);
+   h+='<td class="s-'+c.s+'"><div class="m">'+(MK[c.s]||'')+'</div><div class="t">'+esc(cut4(c.t))+'</div><div class="d">'+esc(dd(c.d))+'</div></td>';});
+  h+='<td class="p'+(o.r.d===o.r.n&&o.r.n>0?' full':'')+'">'+esc(pcell(o.r))+'</td></tr>';});
+ h+='</table></div><div id="tip">'+esc(W.tipDefault||'')+'</div>';
+}
+var dat=Array.isArray(P.data)?P.data:[];
+if(dat.length){
+ h+='<h2>看数据</h2><div class="wrap"><table class="dt"><tr><th>章</th><th>平台</th><th>第几天</th><th>播放</th><th>完播率</th><th>点赞收藏</th><th>点击</th></tr>';
+ dat.forEach(function(r){h+='<tr><td>第'+esc(r.ch)+'章</td><td>'+esc(r.platform)+'</td><td>第'+esc(r.day)+'天</td><td>'+esc(r.plays)+'</td><td>'+esc(r.completion==null?'—':r.completion)+'</td><td>'+esc(r.likes)+'</td><td>'+esc(r.clicks)+'</td></tr>';});
+ h+='</table></div>';
+}
+if(!card)h+='<div class="note">这个网页只用来看，要改进度请跟你的 AI 说。</div>';
+app.innerHTML=h;
+if(!card){
+ var tip=document.getElementById('tip');
+ Array.prototype.forEach.call(document.querySelectorAll('th.hd'),function(el){el.onclick=function(){
+  Array.prototype.forEach.call(document.querySelectorAll('th.hd'),function(e){e.classList.remove('sel');});el.classList.add('sel');
+  var s=CFG.steps.filter(function(x){return x.id===el.dataset.id;})[0];if(!s)return;
+  tip.innerHTML='<div style="font-size:1.3em;color:var(--text);margin-bottom:6px">'+esc(nm(s.id))+(s.optional?'（可选）':'')+'</div><div><b>'+esc(W.doWhat||'做什么')+'：</b>'+esc(s.do)+'</div><div style="margin-top:6px"><b>'+esc(W.doneLook||'做完的样子')+'：</b>'+esc(s.done)+'</div><div style="margin-top:6px"><b>'+esc(W.askAi||'复制给你的 AI')+'：</b><code>'+esc(s.ask)+'</code></div>';};});
+}
+}catch(e){fail();}
+})();
+</script></body></html>

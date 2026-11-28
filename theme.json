@@ -1,0 +1,74 @@
+{
+ "title": "老师工作台",
+ "baseFontPx": 14,
+ "colors": {
+  "bg": "#10171c",
+  "card": "#18242b",
+  "line": "#2c3b44",
+  "text": "#e6eef2",
+  "muted": "#8aa0ab",
+  "doneBg": "#1f4d3e",
+  "doneText": "#7fe0b4",
+  "doingBg": "#4d4220",
+  "doingText": "#f2cf6b",
+  "todoBg": "#222d33",
+  "todoText": "#8aa0ab",
+  "naBg": "#151c20",
+  "naText": "#3a4850",
+  "accentBg": "#1d3f5c",
+  "accentText": "#8cc4f2"
+ },
+ "stepNames": {
+  "script": "AI写稿",
+  "plain": "改人话",
+  "record": "自己录音",
+  "cut": "剪录音",
+  "tts": "AI配音",
+  "visual": "做画面",
+  "avatar": "做数字人",
+  "selfie": "自拍出镜",
+  "compose": "拼成片",
+  "sound": "加音乐",
+  "review": "看片定稿",
+  "publish": "发布",
+  "data": "看数据"
+ },
+ "choices": {
+  "visual": {
+   "avatar": "数字人",
+   "selfie": "自拍出镜",
+   "none": "不出镜"
+  },
+  "voice": {
+   "record": "自己录音",
+   "tts": "AI 配音",
+   "self": "自拍自带声音"
+  }
+ },
+ "platforms": [
+  "视频号",
+  "抖音",
+  "小红书",
+  "YouTube"
+ ],
+ "days": [
+  1,
+  3,
+  7
+ ],
+ "words": {
+  "chapter": "第{n}章",
+  "allDone": "已完成",
+  "error": "进度文件有错",
+  "tipDefault": "点上面任意一个步骤名，这里显示：做什么、做完的样子、复制给你的 AI 的一句话。",
+  "doWhat": "做什么",
+  "doneLook": "做完的样子",
+  "askAi": "复制给你的 AI"
+ },
+ "statusMarks": {
+  "todo": "☐",
+  "doing": "◐",
+  "done": "☑",
+  "na": "—"
+ }
+}
