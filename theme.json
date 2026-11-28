@@ -1,5 +1,6 @@
 {
- "title": "老师工作台",
+ "title": "课程进度管理工作台-{course}",
+ "brand": "阳子互娱",
  "baseFontPx": 14,
  "colors": {
   "bg": "#10171c",
